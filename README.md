@@ -1,438 +1,103 @@
-# Clarity — Explainable AI Healthcare System
+# Clarity | Explainable AI Healthcare System
 
-An end-to-end machine learning project for **explainable cardiovascular risk assessment** built with FastAPI, scikit-learn, SHAP, SQLAlchemy, PostgreSQL, and a responsive HTML/CSS/JavaScript frontend.
+Clarity is a full-stack machine learning workbench that estimates the heart-disease presence label in the UCI Cleveland dataset and explains how 13 recorded measurements influenced the estimate. It pairs a patient-facing assessment and private history with an administrator workspace for inspecting model behavior.
 
-> **Educational research prototype only.** This application is not a medical diagnosis, treatment recommendation, disease-severity model, or clinically validated decision-support system.
+[Open the live demo](https://explainable-ai-healthcare-system.onrender.com/) · [Read the validation report](VALIDATION.md) · [View the active model report](models/versions/20260908T165602Z-02d58a0b/evaluation.json)
 
-## 🌐 Live Demo
+**Use synthetic inputs in the public demo.** Clarity is an educational research prototype. Its results have no established clinical validity.
 
-### [Try Clarity — Explainable AI Healthcare System](https://explainable-ai-healthcare-system.onrender.com/)
+## What you can do
 
-The application is deployed on **Render** with a managed PostgreSQL database.
+| Workspace | Capabilities |
+| --- | --- |
+| User | Run a 13-measurement assessment, explore a SHAP waterfall, review input-support flags and educational guidance, and reopen or export saved assessments. |
+| Administrator | Inspect ROC and precision–recall curves, explore thresholds and hypothetical inputs, compare model versions, view global SHAP summaries, and validate CSV batches. |
 
-> The free Render service may take a short time to start after a period of inactivity.
+Public registration creates a user account. Create administrator accounts through the local CLI.
 
----
+## How it works
 
-## Project Overview
+```mermaid
+flowchart LR
+    UI["Browser workspace"] --> API["FastAPI · validation and role checks"]
+    API --> Engine["scikit-learn · prediction and input support"]
+    Engine --> SHAP["Permutation SHAP · feature contributions"]
+    API --> DB[("PostgreSQL or SQLite · sessions and assessments")]
+    Artifact["Versioned model bundle and evaluation"] --> Engine
+    SHAP --> API
+```
 
-Clarity predicts the **presence of heart disease** using the UCI Cleveland Heart Disease dataset and explains each prediction using SHAP-based feature contributions.
+The explanation starts with a reference score computed from 32 training examples. Signed SHAP contributions show which measurements raised or lowered the estimate and by how many probability points. The backend checks that the contributions reconstruct the model output. Attributions describe model behavior relative to the reference data.
 
-The project goes beyond a basic ML prediction form by providing authentication, personal assessment history, explainability, input validation, model evaluation tools, versioned model artifacts, and role-based USER / ADMIN workspaces.
+Assessments store their model version, inputs, result, and explanation together, so reopening a saved result shows the original attribution. The same-origin frontend uses database-backed sessions, Argon2 password hashing, HTTP-only session cookies, CSRF checks on authenticated writes, and ownership checks on history.
 
-### Technology Stack
+## Model evidence
 
-- **Dataset:** UCI Heart Disease — Cleveland
-- **Machine Learning:** scikit-learn
-- **Explainability:** SHAP
-- **Backend:** FastAPI
-- **Database:** PostgreSQL / SQLite
-- **ORM:** SQLAlchemy
-- **Frontend:** HTML, CSS, JavaScript
-- **Authentication:** Database-backed sessions + Argon2
-- **Deployment:** Render
-- **Language:** Python 3.12
+The packaged artifact uses logistic regression selected by five-fold training cross-validation. The Cleveland cohort contains 297 complete cases, split into 237 training records and 60 internal test records.
 
----
-
-## Model Performance
-
-Current packaged Logistic Regression model:
-
-| Metric | Score |
+| Internal test metric | Value |
 | --- | ---: |
-| Accuracy | 0.8333 |
-| Precision | 0.8462 |
-| Recall | 0.7857 |
-| F1 Score | 0.8148 |
-| ROC-AUC | **0.9498** |
+| ROC-AUC | 0.941 |
+| Accuracy | 81.7% |
+| Precision at threshold 0.50 | 87.0% |
+| Recall at threshold 0.50 | 71.4% |
+| Specificity at threshold 0.50 | 90.6% |
+| Brier score | 0.105 |
 
-These results are internal benchmark results and do not represent external clinical validation.
+At threshold 0.50, the model identified 20 of 28 positive cases and missed 8. The 95% bootstrap interval for recall is 55.0%–87.5%. The historical baseline used this test split during model selection, and the sample comes from a single historical cohort. Treat these results as internal evidence. [Active evaluation artifact](models/versions/20260908T165602Z-02d58a0b/evaluation.json) · [Dataset source](https://archive.ics.uci.edu/dataset/45/heart+disease)
 
----
+## Run locally
 
-## Key Features
-
-### Explainable Health Assessment
-
-Users enter the 13 measurements used by the Cleveland Heart Disease dataset and receive:
-
-- Assessment score
-- Risk indicator
-- SHAP explanation
-- Factors that raised or lowered the model output
-- Measurement summary
-- Input-support checks
-- Educational guidance
-
-SHAP explanations describe model behavior and should not be interpreted as causal medical effects.
-
-### Authentication & Security
-
-- User registration
-- Login and logout
-- USER and ADMIN roles
-- Argon2 password hashing
-- Database-backed sessions
-- HttpOnly authentication cookies
-- SameSite cookies
-- CSRF protection
-- Session expiration
-- Logout revocation
-- User-specific assessment history
-
-Public registration creates **USER** accounts only.
-
-### USER Workspace
-
-Authenticated users can:
-
-- Perform health assessments
-- View their personal assessment history
-- Reopen stored results
-- View saved SHAP explanations
-- Review measurements used for each assessment
-- Receive educational guidance
-
-### ADMIN Workspace
-
-Administrators additionally have access to:
-
-- Model evaluation metrics
-- Threshold exploration
-- Dataset analysis
-- Global SHAP information
-- Model version information
-- Batch processing tools
-- Administrative API documentation
-
----
-
-## Explainability
-
-The application uses **SHAP PermutationExplainer** to explain predictions.
-
-Each explanation includes:
-
-- Reference prediction
-- All 13 feature contributions
-- Positive and negative contribution directions
-- Final predicted score
-- Reconstruction consistency checking
-
-The explanations show how the machine-learning model reached its output.
-
-They do **not** establish medical causality.
-
----
-
-## Architecture
-
-```text
-                    User Browser
-                         │
-                         ▼
-              HTML / CSS / JavaScript
-                         │
-                         ▼
-                     FastAPI
-          ┌──────────────┼───────────────┐
-          │              │               │
-          ▼              ▼               ▼
-     Authentication   Assessment      History
-       + CSRF            API             API
-          │              │
-          │              ▼
-          │       ML Inference Engine
-          │              │
-          │       scikit-learn + SHAP
-          │              │
-          └──────────────┼───────────────┐
-                         ▼               ▼
-                    SQLAlchemy       Model Files
-                         │
-                         ▼
-                PostgreSQL / SQLite
-```
-
-FastAPI serves both the frontend and backend from the same origin.
-
----
-
-## Project Structure
-
-```text
-Explainable-AI-Healthcare-System/
-│
-├── backend/
-│   ├── auth.py
-│   ├── auth_cli.py
-│   ├── contracts.py
-│   ├── database.py
-│   ├── engine.py
-│   ├── main.py
-│   ├── models.py
-│   └── sevices/
-│
-├── frontend/
-│   ├── index.html
-│   ├── script.js
-│   └── style.css
-│
-├── src/
-│   ├── explain.py
-│   ├── features.py
-│   ├── metrics.py
-│   ├── predict.py
-│   └── train_model.py
-│
-├── models/
-│   ├── active.json
-│   ├── best_model.pkl
-│   └── versions/
-│
-├── tests/
-├── examples/
-├── legacy/
-│
-├── requirements.txt
-├── requirements-postgres.txt
-├── requirements-dev.txt
-├── setup.bat
-├── start.bat
-└── README.md
-```
-
----
-
-## Run Locally
-
-### Requirements
-
-- Python 3.12
-- Git
-- PostgreSQL is optional
-
-SQLite is used by default for local development.
-
-### 1. Clone the repository
+Use Python 3.12. The default setup creates a local SQLite database.
 
 ```bash
 git clone https://github.com/blanushka004/Explainable-AI-Healthcare-System.git
 cd Explainable-AI-Healthcare-System
-```
-
-### 2. Create the virtual environment
-
-```powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-```
-
-### 3. Install dependencies
-
-```powershell
+python3.12 -m venv .venv
+source .venv/bin/activate
 python -m pip install -r requirements.txt
-```
-
-### 4. Start the application
-
-```powershell
 python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
-Open:
+On Windows PowerShell, create the environment with `py -3.12 -m venv .venv` and activate it with `.\.venv\Scripts\Activate.ps1`. The remaining commands are the same.
 
-```text
-http://127.0.0.1:8000
-```
+Open [localhost:8000](http://127.0.0.1:8000). Register from the UI, then use its prefilled synthetic example. To enable the administrator workspace, run `python -m backend.auth_cli` from the project root. Administrators can try the CSV upload with [the example batch](examples/valid-batch.csv).
 
-The SQLite database is created automatically when required.
+### Test and retrain
 
----
-
-## PostgreSQL
-
-Install PostgreSQL dependencies:
-
-```powershell
-python -m pip install -r requirements-postgres.txt
-```
-
-Configure:
-
-```text
-DATABASE_URL=postgresql+psycopg://USER:PASSWORD@HOST:5432/DATABASE
-```
-
-For HTTPS deployments:
-
-```text
-COOKIE_SECURE=true
-SESSION_DAYS=8
-```
-
-Missing tables are created automatically during application startup.
-
----
-
-## Create an Administrator
-
-Run:
-
-```powershell
-python -m backend.auth_cli
-```
-
-The interactive CLI creates an administrator without storing the password in source code.
-
----
-
-## Retraining
-
-Run:
-
-```powershell
-python -m src.train_model
-```
-
-New model versions are stored under:
-
-```text
-models/versions/<version>/
-```
-
-`models/active.json` points to the active model version.
-
----
-
-## Testing
-
-Install development dependencies:
-
-```powershell
+```bash
 python -m pip install -r requirements-dev.txt
-```
-
-Run:
-
-```powershell
 python -m pytest -q
+
+python -m src.train_model --seed 42
 ```
 
-The test suite covers:
+The tests cover access control, assessment persistence, model predictions, SHAP reconstruction, and analyst workflows. Retraining writes a versioned artifact under `models/versions/` and updates `models/active.json`. Restart the server to load the new model. [Test suite](tests/) · [Training pipeline](src/train_model.py)
 
-- Authentication
-- Authorization
-- CSRF protection
-- ML inference
-- SHAP reconstruction
-- Assessment persistence
-- History isolation
-- Threshold behavior
-- Simulations
-- Batch validation
-- Model lineage
+## Render deployment
 
----
+| Setting | Value |
+| --- | --- |
+| Runtime | Python 3.12 |
+| Build command | `python -m pip install -r requirements-postgres.txt` |
+| Start command | `python -m uvicorn backend.main:app --host 0.0.0.0 --port "$PORT"` |
+| Readiness check | `/health`, which checks database connectivity and the model |
+| Environment | Set `DATABASE_URL` to the PostgreSQL connection URL, `COOKIE_SECURE=true` for HTTPS, and optionally `WARM_SHAP=1` to initialize SHAP in the background |
 
-## Dataset
+The public demo runs on Render Free. The first visit after inactivity can take 50 seconds or more while Render starts the instance. [Render Free compute limits](https://render.com/docs/free#spinning-down-on-idle)
 
-This project uses the **UCI Heart Disease — Cleveland dataset**.
+## Repository map
 
-The cleaned dataset contains **297 complete records** from the original 303 Cleveland samples.
-
-The original target is converted into a binary classification problem:
-
-```text
-0     → No disease-presence label
-1–4   → Disease-presence label
-```
-
-This project therefore predicts the dataset's disease-presence label.
-
-It is **not** a future heart-attack prediction system.
-
-Dataset:
-
-https://archive.ics.uci.edu/dataset/45/heart+disease
-
----
-
-## Deployment
-
-The project is currently deployed using **Render**.
-
-### Live Application
-
-https://explainable-ai-healthcare-system.onrender.com/
-
-Deployment stack:
-
-```text
-GitHub
-   │
-   ▼
-Render Web Service
-   │
-   ├── FastAPI
-   ├── Uvicorn
-   │
-   ▼
-Render PostgreSQL
-```
-
-The deployed service runs from the `master` branch.
-
-### Render settings
-
-- Build command: `python -m pip install -r requirements-postgres.txt`
-- Start command: `python -m uvicorn backend.main:app --host 0.0.0.0 --port "$PORT"`
-- Health check path: `/health`. The check verifies database connectivity and that the active model loaded.
-- Use Python 3.12 and retain the service's existing PostgreSQL connection and HTTPS cookie settings.
-- Set `WARM_SHAP=1` to initialize the explanation library after the web server starts. The app continues to handle ordinary requests during warmup. An assessment arriving during warmup can wait for it to finish.
-- Free web services spin down when idle. Use an always-on compute plan when visitors need consistent first-load latency. See [Render's compute plan documentation](https://render.com/docs/free#spinning-down-on-idle).
-
-Deploy the tested commit to the existing service. Check `/health`, the landing page, and a synthetic assessment after deployment. Keep the previous successful deploy available for [rollback](https://render.com/docs/rollbacks).
-
----
-
-## Important Limitations
-
-- Educational and research project only
-- Not clinically validated
-- Not medical advice
-- Not a substitute for professional healthcare evaluation
-- Small dataset
-- Internal benchmark results may not generalize to real populations
-- SHAP explains model behavior, not causality
-- Risk indicators are not diagnoses
-- Guidance is educational, not a treatment plan
-- Do not submit real sensitive healthcare information to the public demo
-
----
-
-## References
-
-- [UCI Heart Disease Dataset](https://archive.ics.uci.edu/dataset/45/heart+disease)
-- [scikit-learn](https://scikit-learn.org/)
-- [SHAP](https://shap.readthedocs.io/)
-- [FastAPI](https://fastapi.tiangolo.com/)
-- [SQLAlchemy](https://www.sqlalchemy.org/)
-- [Render](https://render.com/)
-
----
+| Path | Purpose |
+| --- | --- |
+| [backend/](backend/) | API, inference, session authentication, and persistence |
+| [frontend/](frontend/) | Same-origin browser workspace |
+| [src/](src/) | Preprocessing, training, evaluation, and feature definitions |
+| [models/active.json](models/active.json) | Active model version pointer |
+| [tests/](tests/) | API, access-control, and ML regression tests |
 
 ## Author
 
-**Bokka Lakshmi Anushka**
-
-B.Tech — Computer Science and Business Systems  
-SRKR Engineering College  
-Class of 2028
-
-GitHub: [@blanushka004](https://github.com/blanushka004)
-
----
-
-⭐ If you find this project useful, consider starring the repository.
+**Bokka Lakshmi Anushka**  
+B.Tech in Computer Science and Business Systems, SRKR Engineering College · Class of 2028  
+[@blanushka004](https://github.com/blanushka004)
