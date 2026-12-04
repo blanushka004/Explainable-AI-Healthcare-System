@@ -7,7 +7,7 @@ import time
 from datetime import datetime, timedelta, timezone
 from typing import Annotated
 from fastapi import Cookie, Depends, Header, HTTPException, Request, Response
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHash, VerificationError, VerifyMismatchError
@@ -17,6 +17,7 @@ from .models import SessionToken, User
 SESSION_COOKIE = "clarity_session"
 CSRF_COOKIE = "clarity_csrf"
 SESSION_DAYS = int(os.getenv("SESSION_DAYS", "8"))
+SESSION_ACTIVITY_INTERVAL = timedelta(minutes=5)
 PASSWORDS = PasswordHasher()
 
 def _now():
@@ -77,8 +78,19 @@ def current_user(session_cookie: Annotated[str | None, Cookie(alias=SESSION_COOK
     user = db.get(User, record.user_id)
     if not user or not user.is_active:
         raise HTTPException(401, "Authentication required")
-    record.last_seen_at = _now()
-    db.commit()
+    now = _now()
+    cutoff = now - SESSION_ACTIVITY_INTERVAL
+    last_seen = record.last_seen_at
+    if last_seen.tzinfo is None:
+        last_seen = last_seen.replace(tzinfo=timezone.utc)
+    if last_seen <= cutoff:
+        db.execute(
+            update(SessionToken)
+            .where(SessionToken.id == record.id, SessionToken.last_seen_at <= cutoff)
+            .values(last_seen_at=now)
+            .execution_options(synchronize_session=False)
+        )
+        db.commit()
     return user
 
 def csrf_protect(request: Request, csrf_header: Annotated[str | None, Header(alias="X-CSRF-Token")] = None,

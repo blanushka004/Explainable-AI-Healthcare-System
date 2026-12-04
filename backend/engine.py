@@ -40,6 +40,24 @@ class InferenceEngine:
     def frame(self,data): return pd.DataFrame([data],columns=FEATURE_ORDER)
     def probability(self,values):
         return self.model.predict_proba(pd.DataFrame(values,columns=FEATURE_ORDER))[:,list(self.model.classes_).index(1)]
+    def _new_explainer(self):
+        import shap
+
+        return shap.PermutationExplainer(
+            self.probability, self.bundle["background"], feature_names=FEATURE_ORDER, seed=42
+        )
+
+    def warm_explanations(self):
+        # A disposable explainer warms SHAP without changing the live sequence or cache.
+        try:
+            with self.explain_lock:
+                if self.explainer is None:
+                    explainer = self._new_explainer()
+                    explainer(self.training.iloc[:1], max_evals=135, silent=True)
+            logger.info("SHAP warmup complete")
+        except Exception:
+            logger.exception("SHAP warmup failed; requests will still attempt explanations")
+
     @lru_cache(maxsize=256)
     def explain(self,model_version,values):
         """Return a personal, probability-space explanation for one input snapshot.
@@ -50,11 +68,10 @@ class InferenceEngine:
         """
         if model_version != self.version:
             raise ValueError("Explanation model version does not match the active model")
-        import shap
         frame=pd.DataFrame([values],columns=FEATURE_ORDER)
         with self.explain_lock:
             if self.explainer is None:
-                self.explainer=shap.PermutationExplainer(self.probability,self.bundle["background"],feature_names=FEATURE_ORDER,seed=42)
+                self.explainer=self._new_explainer()
             explanation=self.explainer(frame,max_evals=135,silent=True)
         contributions=np.asarray(explanation.values[0],dtype=float)
         base=float(np.asarray(explanation.base_values).reshape(-1)[0])

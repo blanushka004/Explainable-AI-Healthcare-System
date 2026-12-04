@@ -384,15 +384,16 @@ Render PostgreSQL
 
 The deployed service runs from the `master` branch.
 
-Future changes can be deployed using:
+### Render settings
 
-```bash
-git add .
-git commit -m "Update healthcare application"
-git push origin master
-```
+- Build command: `python -m pip install -r requirements-postgres.txt`
+- Start command: `python -m uvicorn backend.main:app --host 0.0.0.0 --port "$PORT"`
+- Health check path: `/health`. The check verifies database connectivity and that the active model loaded.
+- Use Python 3.12 and retain the service's existing PostgreSQL connection and HTTPS cookie settings.
+- Set `WARM_SHAP=1` to initialize the explanation library after the web server starts. The app continues to handle ordinary requests during warmup. An assessment arriving during warmup can wait for it to finish.
+- Free web services spin down when idle. Use an always-on compute plan when visitors need consistent first-load latency. See [Render's compute plan documentation](https://render.com/docs/free#spinning-down-on-idle).
 
-Render can automatically redeploy the newest GitHub commit.
+Deploy the tested commit to the existing service. Check `/health`, the landing page, and a synthetic assessment after deployment. Keep the previous successful deploy available for [rollback](https://render.com/docs/rollbacks).
 
 ---
 

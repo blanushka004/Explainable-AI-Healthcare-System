@@ -199,3 +199,26 @@ def test_user_receives_its_own_complete_personal_shap_snapshot(security_client, 
 
     assert first["probability"] != second["probability"]
     assert first["explanation"]["factors"] != second["explanation"]["factors"]
+
+
+def test_session_activity_write_is_throttled(security_client, monkeypatch):
+    from backend import auth
+
+    security_client.cookies.clear()
+    login(security_client, "admin@example.test", "Admin password 123!")
+    token_hash = _digest(security_client.cookies.get("clarity_session"))
+    with Session(security_client.test_engine) as db:
+        token = db.query(SessionToken).filter_by(token_hash=token_hash).one()
+        initial = token.last_seen_at
+        token_id = token.id
+
+    now = initial.replace(tzinfo=timezone.utc) + timedelta(minutes=1)
+    monkeypatch.setattr(auth, "_now", lambda: now)
+    assert security_client.get("/api/auth/me").status_code == 200
+    with Session(security_client.test_engine) as db:
+        assert db.get(SessionToken, token_id).last_seen_at == initial
+
+    now += auth.SESSION_ACTIVITY_INTERVAL
+    assert security_client.get("/api/auth/me").status_code == 200
+    with Session(security_client.test_engine) as db:
+        assert db.get(SessionToken, token_id).last_seen_at == now.replace(tzinfo=None)

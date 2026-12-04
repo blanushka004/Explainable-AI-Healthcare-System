@@ -1,4 +1,5 @@
 ﻿"""Local single-user ML research workbench. Start with python -m uvicorn backend.main:app."""
+import asyncio
 import csv
 import hmac
 import io
@@ -43,9 +44,16 @@ async def lifespan(app):
     except Exception:
         logger.exception("Model initialization failed")
         app.state.ml=None;app.state.model_error="Model unavailable. Run python -m src.train_model, then restart the server."
-    yield
+    warmup = None
+    if app.state.ml is not None and os.getenv("WARM_SHAP", "").lower() in {"1", "true", "yes"}:
+        warmup = asyncio.create_task(run_in_threadpool(app.state.ml.warm_explanations))
+    try:
+        yield
+    finally:
+        if warmup is not None:
+            await warmup
 
-app=FastAPI(title="Explainable Healthcare Â· ML Workbench",version="3.0.0",lifespan=lifespan,
+app=FastAPI(title="Explainable Healthcare · ML Workbench",version="3.0.0",lifespan=lifespan,
             docs_url=None, redoc_url=None, openapi_url=None)
 
 # Same-origin frontend removes the previous hardcoded API URL and null-origin CORS.
