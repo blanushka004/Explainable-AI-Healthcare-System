@@ -2,7 +2,7 @@
 
 Clarity is a full-stack machine learning workbench that estimates the heart-disease presence label in the UCI Cleveland dataset and explains how 13 recorded measurements influenced the estimate. It pairs a patient-facing assessment and private history with an administrator workspace for inspecting model behavior.
 
-[Open the live demo](https://explainable-ai-healthcare-system.onrender.com/) · [Read the validation report](VALIDATION.md) · [View the active model report](models/versions/20260908T165602Z-02d58a0b/evaluation.json)
+[Open the live demo](https://brisk-harp-srd48rm.tmp.now/) · [Read the validation report](VALIDATION.md) · [View the active model report](models/versions/20260908T165602Z-02d58a0b/evaluation.json)
 
 **Use synthetic inputs in the public demo.** Clarity is an educational research prototype. Its results have no established clinical validity.
 
