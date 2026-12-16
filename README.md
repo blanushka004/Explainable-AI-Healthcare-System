@@ -6,6 +6,17 @@ Clarity is a full-stack machine learning workbench that estimates the heart-dise
 
 **Use synthetic inputs in the public demo.** Clarity is an educational research prototype. Its results have no established clinical validity.
 
+## Project metrics
+
+| Internal evaluation | Result |
+| --- | ---: |
+| Training / test records | 237 / 60 |
+| ROC-AUC | 0.941 |
+| Correct predictions at threshold 0.50 | 49 of 60 (81.7%) |
+| False positives / false negatives | 3 / 8 |
+
+See [model evidence](#model-evidence) for the recall interval, model selection history and limits of this single-cohort evaluation.
+
 ## What you can do
 
 | Workspace | Capabilities |
