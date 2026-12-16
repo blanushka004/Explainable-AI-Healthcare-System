@@ -26,17 +26,23 @@ See [model evidence](#model-evidence) for the recall interval, model selection h
 
 Public registration creates a user account. Create administrator accounts through the local CLI.
 
-## How it works
+## Architecture
 
 ```mermaid
-flowchart LR
-    UI["Browser workspace"] --> API["FastAPI · validation and role checks"]
-    API --> Engine["scikit-learn · prediction and input support"]
-    Engine --> SHAP["Permutation SHAP · feature contributions"]
-    API --> DB[("PostgreSQL or SQLite · sessions and assessments")]
-    Artifact["Versioned model bundle and evaluation"] --> Engine
-    SHAP --> API
+flowchart TD
+    UI["Browser workspace"] -->|13 measurements| API["FastAPI validation and access checks"]
+    API --> Engine["Prediction engine"]
+    Train["Offline training and evaluation"] --> Bundle["Versioned model bundle"]
+    Bundle -->|Load active version| Engine
+    Engine --> Score["Logistic regression score"]
+    Engine --> Explain["Permutation SHAP contributions"]
+    Score --> Check["Check that contributions reconstruct the score"]
+    Explain --> Check
+    Check --> Save[("PostgreSQL or SQLite")]
+    API <-->|Sessions and saved assessments| Save
 ```
+
+[Training](src/train_model.py) produces a versioned model bundle offline. At startup, the [prediction engine](backend/engine.py) loads the version selected in [active.json](models/active.json). The [API](backend/main.py) accepts measurements and returns the score and explanation together.
 
 The explanation starts with a reference score computed from 32 training examples. Signed SHAP contributions show which measurements raised or lowered the estimate and by how many probability points. The backend checks that the contributions reconstruct the model output. Attributions describe model behavior relative to the reference data.
 
