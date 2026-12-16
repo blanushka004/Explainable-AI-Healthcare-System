@@ -8,11 +8,11 @@ Clarity is a full-stack machine learning workbench that estimates the heart-dise
 
 ## Video demo
 
-**[Watch the Clarity walkthrough (0:55)](https://raw.githubusercontent.com/blanushka004/Explainable-AI-Healthcare-System/master/docs/demo/walkthrough.mp4)** · [Download MP4](https://github.com/blanushka004/Explainable-AI-Healthcare-System/raw/refs/heads/master/docs/demo/walkthrough.mp4)
+**[Watch the Clarity walkthrough (0:55)](https://cdn.jsdelivr.net/gh/blanushka004/Explainable-AI-Healthcare-System@ce9e4dd652efa94223f9e5c4ef94e7f31f859111/docs/demo/walkthrough.mp4)** · [Download MP4](https://github.com/blanushka004/Explainable-AI-Healthcare-System/raw/refs/heads/master/docs/demo/walkthrough.mp4)
 
 Run a sample assessment, explore the SHAP contributions and reopen the saved result.
 
-<a href="https://raw.githubusercontent.com/blanushka004/Explainable-AI-Healthcare-System/master/docs/demo/walkthrough.mp4"><img src="docs/demo/preview.jpg" alt="Play the Clarity demo (0:55)" width="540"></a>
+<a href="https://cdn.jsdelivr.net/gh/blanushka004/Explainable-AI-Healthcare-System@ce9e4dd652efa94223f9e5c4ef94e7f31f859111/docs/demo/walkthrough.mp4"><img src="docs/demo/preview.jpg" alt="Play the Clarity demo (0:55)" width="540"></a>
 
 ## Project metrics
 
