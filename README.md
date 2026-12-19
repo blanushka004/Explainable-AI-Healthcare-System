@@ -6,6 +6,16 @@ Clarity is a full-stack machine learning workbench that estimates the heart-dise
 
 **Use synthetic inputs in the public demo.** Clarity is an educational research prototype. Its results have no established clinical validity.
 
+## Engineering Highlights
+
+- **Machine learning:** Logistic regression selected through five-fold cross-validation, achieving an internal ROC-AUC of 0.941.
+- **Explainable AI:** SHAP-based feature attribution with prediction reconstruction validation.
+- **Model lifecycle management:** Versioned model artifacts, reproducible training, and active model selection.
+- **Model evaluation:** ROC curves, precision–recall analysis, threshold exploration, and batch validation.
+- **Backend security:** Argon2 password hashing, session-based authentication, CSRF protection, and role-based access control.
+- **Data persistence:** Saved assessments retain their original model version, predictions, and explanations.
+- **Automated testing:** Coverage of access control, prediction consistency, SHAP reconstruction, and assessment persistence.
+
 ## Video demo
 
 **[Watch the Clarity walkthrough (0:55)](https://cdn.jsdelivr.net/gh/blanushka004/Explainable-AI-Healthcare-System@ce9e4dd652efa94223f9e5c4ef94e7f31f859111/docs/demo/walkthrough.mp4)** · [Download MP4](https://github.com/blanushka004/Explainable-AI-Healthcare-System/raw/refs/heads/master/docs/demo/walkthrough.mp4)
